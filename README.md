@@ -10,6 +10,9 @@ Aplicación web hecha en **Google Apps Script** que reúne en un solo portal las
 
 **Versión 1.1.0**: todo el sistema está en un solo archivo, [`Code.gs`](Code.gs).
 
+> **[▶ Ver la demostración interactiva](https://pentaaq.github.io/portal-unico-retenciones-BBVA/demo/)**: solo el frontend, con datos ficticios. No hay que instalar nada.
+> **[📘 Guía de instalación paso a paso](docs/instalacion.md)**: para dejar el portal funcionando, sin saber programar.
+
 ![Recorrido por el portal](docs/img/portal-demo.gif)
 
 > Las imágenes usan **datos ficticios**. Este repositorio no contiene datos de clientes, IDs de Drive ni correos reales.
@@ -34,6 +37,8 @@ Aplicación web hecha en **Google Apps Script** que reúne en un solo portal las
 | ![Indicadores](docs/img/indicadores.png) | ![Vista en móvil](docs/img/movil.png) |
 
 ## Instalación (una sola vez)
+
+Resumen rápido. La versión con cada clic explicado está en la **[guía de instalación](docs/instalacion.md)**.
 
 1. Crea una carpeta en Google Drive para el portal. **No la compartas completa.**
 2. Crea un proyecto en [script.google.com](https://script.google.com) y pega [`Code.gs`](Code.gs).
