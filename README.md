@@ -8,7 +8,7 @@ Aplicación web hecha en **Google Apps Script** que reúne en un solo portal las
 - ver indicadores;
 - administrar los accesos.
 
-**Versión 1.0.0**: todo el sistema está en un solo archivo, [`Code.gs`](Code.gs).
+**Versión 1.1.0**: todo el sistema está en un solo archivo, [`Code.gs`](Code.gs).
 
 ![Recorrido por el portal](docs/img/portal-demo.gif)
 
@@ -25,11 +25,12 @@ Aplicación web hecha en **Google Apps Script** que reúne en un solo portal las
 | **Notificación** | Envío de cargos, derivación de oficios y procesos de colaboradores. Valida que el archivo sea PDF, JPG o PNG y pese 25 MB como máximo, y le pone un nombre descriptivo. |
 | **Reclamos** | Registro de consultas con un sustento obligatorio. Una revisión nocturna busca la respuesta en Gmail y marca la consulta como atendida. |
 | **Indicadores** | Levantamientos del mes, cumplimiento del ANS, casos críticos, volumen anual y distribución por entidad. |
-| **Administración** | Usuarios y los módulos de cada uno, correos de alerta por tipo y división, y los links de las fuentes del OS. Cada cambio queda registrado en una bitácora. |
+| **Administración** | Pensada para alguien que no sabe de tecnología. **Personas**: dar o quitar acceso con perfiles listos en 3 pasos. **Avisos por correo**: quién recibe el correo de cada tipo de solicitud (se guarda solo). **Configuración técnica**: links del OS, solo si lo pide soporte. Cada cambio queda registrado en una bitácora. |
 
 | | |
 |---|---|
-| ![Detalle del expediente](docs/img/detalle-expediente.png) | ![Administración](docs/img/administracion.png) |
+| ![Detalle del expediente](docs/img/detalle-expediente.png) | ![Administración: personas](docs/img/administracion.png) |
+| ![Agregar persona con un perfil](docs/img/administracion-persona.png) | ![Avisos por correo](docs/img/administracion-avisos.png) |
 | ![Indicadores](docs/img/indicadores.png) | ![Vista en móvil](docs/img/movil.png) |
 
 ## Instalación (una sola vez)
@@ -45,9 +46,21 @@ Aplicación web hecha en **Google Apps Script** que reúne en un solo portal las
 
 Después, en el portal, entra a **Administración**:
 
-- **Usuarios y accesos**: agrega a las personas y marca los módulos de cada una.
-- **Alertas por correo**: indica quién recibe el aviso de cada tipo de solicitud.
-- **Fuentes y enlaces**: pega los links del Sheet en vivo del OS, del Sheet de indicadores y de la carpeta de históricos. Opcionalmente, también el link del logo oficial.
+- **Configuración técnica** (solo la primera vez): pega los links del Sheet en vivo del OS, del Sheet de indicadores y de la carpeta de históricos. Opcionalmente, también el link del logo oficial.
+- **Personas**: pulsa **+ Agregar persona**, escribe su correo (basta `nombre.apellido`), elige un perfil y guarda.
+- **Avisos por correo**: en cada tipo de solicitud, escribe un correo y pulsa **Agregar**. Para quitarlo, pulsa la ✕.
+
+### Perfiles listos
+
+| Perfil | Qué puede usar |
+|---|---|
+| Oficina / Ejecutivo | Formularios y Notificación |
+| Analista de Retenciones | Consulta de embargo, Formularios, Notificación e Indicadores |
+| Reclamos | Reclamos |
+| Cumplimiento CAF | Formularios y Solicitudes CAF |
+| Personalizado | Se marcan las opciones una por una |
+
+Los perfiles se cambian en la constante `PERFILES_` de `Code.gs`. **Quitar acceso** no borra a la persona: la deja «Sin acceso» y se puede volver a activar con **Dar acceso otra vez**.
 
 Para **Reclamos**, la cuenta que responde los correos ejecuta una vez **`instalarRevisionNocturna`**.
 
@@ -95,4 +108,4 @@ El OS guarda cifrados algunos datos sensibles, con el prefijo `AES1:`. Son el no
 
 ---
 
-Versión **1.0.0** · Uso interno.
+Versión **1.1.0** · Uso interno.

@@ -1,6 +1,6 @@
 /**
  * ============================================================================================
- *  PORTAL ÚNICO DE RETENCIONES JUDICIALES - BBVA  (Google Apps Script - Web App)  · v1.0.0
+ *  PORTAL ÚNICO DE RETENCIONES JUDICIALES - BBVA  (Google Apps Script - Web App)  · v1.1.0
  * ============================================================================================
  *  Proyecto unificado en UN SOLO ARCHIVO: backend + página (HTML, CSS y JS del navegador)
  *  + revisión nocturna de Reclamos (sección 14).
@@ -55,13 +55,13 @@
 const CONFIG_CARPETA_RAIZ = 'PEGAR_AQUI_LINK_O_ID';
 
 // Fuentes del OS que ya existen. Se copian a la pestaña Configuración al instalar y desde ahí
-// se cambian en el panel ADMINISTRACIÓN > Fuentes y enlaces (no hace falta tocarlas aquí).
+// se cambian en el panel ADMINISTRACIÓN > Configuración técnica (no hace falta tocarlas aquí).
 const FUENTES_OS_POR_DEFECTO_ = {
-  SHEET_INDICADORES_ID: '', // Se llena en ADMINISTRACIÓN > Fuentes y enlaces
+  SHEET_INDICADORES_ID: '', // Se llena en ADMINISTRACIÓN > Configuración técnica
   PESTANA_INDICADORES: 'Hoja 1',
-  SHEET_OS_EN_CURSO_ID: '', // Se llena en ADMINISTRACIÓN > Fuentes y enlaces
+  SHEET_OS_EN_CURSO_ID: '', // Se llena en ADMINISTRACIÓN > Configuración técnica
   PESTANA_OS_EN_CURSO: 'Solicitudes',
-  HISTORICOS_FOLDER_ID: '', // Se llena en ADMINISTRACIÓN > Fuentes y enlaces
+  HISTORICOS_FOLDER_ID: '', // Se llena en ADMINISTRACIÓN > Configuración técnica
   PESTANA_HISTORICO: 'Solicitudes'
 };
 
@@ -103,12 +103,21 @@ const PESTANAS_ = {
 // Módulos del portal. «columna» es el encabezado de la casilla en la pestaña Usuarios.
 // Los administradores tienen todos los módulos.
 const MODULOS_ = [
-  { clave: 'embargo', columna: 'Consulta Embargo', etiqueta: 'Consulta de Embargo' },
-  { clave: 'solicitudes', columna: 'Solicitudes', etiqueta: 'Formularios / Solicitudes' },
-  { clave: 'notificacion', columna: 'Notificación', etiqueta: 'Notificación' },
-  { clave: 'reclamos', columna: 'Reclamos', etiqueta: 'Reclamos' },
-  { clave: 'caf', columna: 'CAF', etiqueta: 'Solicitudes CAF (privado)' },
-  { clave: 'indicadores', columna: 'Indicadores', etiqueta: 'Indicadores' }
+  { clave: 'embargo', columna: 'Consulta Embargo', etiqueta: 'Consulta de embargo', descripcion: 'Buscar casos y descargar el PDF del expediente' },
+  { clave: 'solicitudes', columna: 'Solicitudes', etiqueta: 'Formularios', descripcion: 'Registrar solicitudes (CTS, toma de dicho, cargos, etc.)' },
+  { clave: 'notificacion', columna: 'Notificación', etiqueta: 'Notificación', descripcion: 'Enviar oficios y notificaciones al equipo' },
+  { clave: 'reclamos', columna: 'Reclamos', etiqueta: 'Reclamos', descripcion: 'Registrar y consultar reclamos' },
+  { clave: 'caf', columna: 'CAF', etiqueta: 'Solicitudes CAF', descripcion: 'Información privada: dar solo a quien corresponda' },
+  { clave: 'indicadores', columna: 'Indicadores', etiqueta: 'Indicadores', descripcion: 'Ver gráficos y cifras del área' }
+];
+
+// Perfiles listos para dar acceso con un clic en ADMINISTRACIÓN > Personas.
+// Se pueden ajustar aquí sin tocar la pantalla (las claves son las de MODULOS_).
+const PERFILES_ = [
+  { clave: 'oficina', nombre: 'Oficina / Ejecutivo', descripcion: 'Formularios y Notificación', modulos: ['solicitudes', 'notificacion'] },
+  { clave: 'analista', nombre: 'Analista de Retenciones', descripcion: 'Consulta, Formularios, Notificación e Indicadores', modulos: ['embargo', 'solicitudes', 'notificacion', 'indicadores'] },
+  { clave: 'reclamos', nombre: 'Reclamos', descripcion: 'Solo Reclamos', modulos: ['reclamos'] },
+  { clave: 'caf', nombre: 'Cumplimiento CAF', descripcion: 'Formularios y Solicitudes CAF', modulos: ['solicitudes', 'caf'] }
 ];
 
 // Nombre que ven los destinatarios como remitente de todos los correos del portal.
@@ -649,7 +658,7 @@ function configuracionParaNavegador_() {
 }
 
 function abrirSheetPorId_(id, descripcion) {
-  if (!id) throw new Error('Falta configurar «' + descripcion + '» en ADMINISTRACIÓN > Fuentes y enlaces.');
+  if (!id) throw new Error('Falta configurar «' + descripcion + '» en ADMINISTRACIÓN > Configuración técnica.');
   return SpreadsheetApp.openById(id);
 }
 
@@ -733,6 +742,7 @@ function adminObtener() {
   const c = cfg_();
   return {
     modulos: MODULOS_,
+    perfiles: PERFILES_,
     usuarios: leerUsuarios_(),
     alertas: leerAlertas_().map(function (a) { return Object.assign({}, a, { correos: a.correos.join(', ') }); }),
     tiposAlerta: CONFIG_OPCIONES_TIPO_SOLICITUD.concat([ALERTA_RECLAMOS_]),
@@ -2764,52 +2774,178 @@ tbody tr:hover td { background: #FBFBFC; }
 .detalle-acciones { display: flex; gap: 12px; }
 
 /* ===================================================================== */
-/* ADMINISTRACIÓN                                                        */
+/* ADMINISTRACIÓN (pensada para alguien que no sabe de tecnología)       */
 /* ===================================================================== */
-.admin-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; border-bottom: 1px solid var(--bbva-gray-2); }
-.admin-tab {
-  background: none; border: none; border-radius: 0;
-  border-bottom: 3px solid transparent; margin-bottom: -1px;
-  color: var(--bbva-gray-5); padding: 12px var(--x);
-  font-weight: 700; cursor: pointer;
-}
-.admin-tab:hover { color: var(--bbva-electric); }
-.admin-tab.active { color: var(--bbva-electric); border-bottom-color: var(--bbva-electric); }
-.admin-panel { display: none; }
-.admin-panel.active { display: block; }
-
-.admin-form {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px;
-  margin-bottom: 24px; padding: 24px;
-  border-radius: var(--r-m); background: var(--bbva-sand);
-}
-.admin-form .form-full { grid-column: 1 / -1; }
-
-/* Casillas como «chips»: la casilla queda pegada a su texto */
-.admin-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.admin-checks label {
-  display: flex; align-items: center; gap: 12px;
-  min-height: 48px; padding: 8px var(--x); margin: 0;
-  background: var(--bbva-white); border: 1px solid var(--bbva-gray-3); border-radius: var(--r-s);
-  font-size: 14px; font-weight: 400; color: var(--bbva-midnight);
-  cursor: pointer; user-select: none;
-  transition: border-color 0.15s, background 0.15s;
-}
-.admin-checks label:hover { border-color: var(--bbva-electric); }
-.admin-checks label:has(input:checked) { border-color: var(--bbva-electric); background: #EEF0FA; font-weight: 700; color: var(--bbva-electric); }
-.admin-checks.roles { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-
-.admin-tabla th, .admin-tabla td { text-align: center; }
-.admin-tabla th:nth-child(-n+2), .admin-tabla td:nth-child(-n+2) { text-align: left; }
-.admin-tabla td:first-child { font-weight: 700; }
-.admin-tabla .inactivo td { color: var(--bbva-gray-4); }
-.check-si {
-  display: inline-flex; width: 20px; height: 20px; border-radius: 50%;
-  align-items: center; justify-content: center;
-  background: var(--bbva-electric); color: var(--bbva-sand); font-size: 11px; font-weight: 700;
-}
+.adm-vista { animation: aparecer 0.2s ease; }
 .check-no { color: var(--bbva-gray-4); }
-.admin-nota { font-size: 13px; color: var(--bbva-gray-5); margin: 0 0 var(--x); line-height: 1.6; }
+
+.adm-menu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--x); }
+.adm-opcion {
+  display: flex; align-items: center; gap: var(--x); text-align: left;
+  min-height: 112px; padding: 24px;
+  background: var(--bbva-white); color: var(--bbva-midnight);
+  border: 1px solid var(--bbva-gray-3); border-radius: var(--r-m);
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.adm-opcion:hover { border-color: var(--bbva-electric); background: #F4F5FC; }
+.adm-opcion.secundaria { grid-column: 1 / -1; min-height: 72px; padding: var(--x) 24px; background: var(--bbva-sand); border-style: dashed; }
+.adm-opcion.secundaria .adm-opcion-icono { width: 40px; height: 40px; background: var(--bbva-gray-2); }
+.adm-opcion.secundaria b { font-size: 16px; }
+.adm-opcion-icono {
+  flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%;
+  background: var(--bbva-serene); color: var(--bbva-electric);
+  display: flex; align-items: center; justify-content: center;
+}
+.adm-opcion-icono svg { width: 26px; height: 26px; }
+.adm-opcion-texto { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.adm-opcion-texto b { font-family: var(--font-title); font-size: 22px; line-height: 1.1; color: var(--bbva-electric); }
+.adm-opcion-texto span { font-size: 14px; line-height: 1.5; color: var(--bbva-gray-5); }
+.adm-opcion-dato { flex-shrink: 0; font-size: 13px; font-weight: 700; color: var(--bbva-electric); background: var(--bbva-sand); padding: 4px 12px; border-radius: 999px; }
+.adm-opcion-dato:empty { display: none; }
+
+.adm-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--x); flex-wrap: wrap; margin-bottom: var(--x); }
+.adm-buscar { margin-bottom: var(--x); max-width: 480px; }
+
+/* Lista de personas */
+.adm-lista { display: flex; flex-direction: column; gap: 8px; }
+.adm-persona {
+  display: grid; grid-template-columns: 48px 1fr auto auto; align-items: center; gap: var(--x);
+  padding: var(--x); border: 1px solid var(--bbva-gray-2); border-radius: var(--r-m); background: var(--bbva-white);
+}
+.adm-persona.inactiva { background: var(--bbva-sand); }
+.adm-persona.inactiva .adm-persona-info b { color: var(--bbva-gray-5); }
+.adm-avatar { width: 48px; height: 48px; font-size: 15px; }
+.adm-persona.inactiva .adm-avatar { background: var(--bbva-gray-3); color: var(--bbva-gray-5); }
+.adm-persona-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.adm-persona-info b { font-size: 15px; }
+.adm-persona-info > span { font-size: 13px; color: var(--bbva-gray-5); overflow: hidden; text-overflow: ellipsis; }
+.adm-tu { font-size: 12px; font-weight: 700; color: var(--bbva-electric); }
+.adm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.adm-chip { font-size: 12px; line-height: 1.4; padding: 2px 10px; border-radius: 999px; background: #EEF0FA; color: var(--bbva-electric); }
+.adm-chip.todo { background: var(--bbva-electric); color: var(--bbva-sand); }
+.adm-chip.nada { background: var(--bbva-gray-2); color: var(--bbva-gray-5); }
+.badge.adm-off { background: var(--bbva-gray-2); color: var(--bbva-gray-5); }
+.adm-persona-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.adm-persona-acciones .btn-secondary, .adm-persona-acciones .btn-primary { min-height: 40px; padding: 8px var(--x); font-size: 13px; }
+.adm-peligro { color: var(--err-ink) !important; }
+.adm-confirmar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+.btn-peligro {
+  min-height: 40px; padding: 8px var(--x); border-radius: 999px; cursor: pointer;
+  background: var(--err-ink); color: var(--bbva-white); border: 1px solid var(--err-ink); font-weight: 700; font-size: 13px;
+}
+.btn-peligro:hover { background: #9E0808; }
+
+/* Ventana de persona */
+.adm-modal {
+  background: var(--bbva-white); border-radius: var(--r-m);
+  width: 100%; max-width: 760px; max-height: 92vh;
+  display: flex; flex-direction: column; overflow: hidden; animation: modalPop 0.2s ease;
+}
+.adm-modal form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.adm-modal-body { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; }
+.adm-paso { display: grid; grid-template-columns: 40px 1fr; gap: var(--x); }
+.adm-paso-num {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--bbva-electric); color: var(--bbva-sand);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
+}
+.adm-paso-cuerpo h4 { font-family: var(--font-title); font-size: 20px; line-height: 1.1; color: var(--bbva-electric); margin: 8px 0 12px; }
+.adm-paso-cuerpo > label[for] { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 8px; }
+.adm-paso-cuerpo > label[for]:first-of-type { margin-top: 0; }
+.adm-ayuda { margin: 8px 0 0; font-size: 13px; color: var(--bbva-gray-5); line-height: 1.5; }
+.adm-sub { margin: var(--x) 0 8px; font-size: 13px; font-weight: 700; }
+.adm-perfiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
+.adm-perfil {
+  display: flex; flex-direction: column; gap: 4px; text-align: left;
+  min-height: 72px; padding: 12px var(--x);
+  background: var(--bbva-white); color: var(--bbva-midnight);
+  border: 1px solid var(--bbva-gray-3); border-radius: var(--r-s); cursor: pointer;
+}
+.adm-perfil b { font-size: 14px; color: var(--bbva-electric); }
+.adm-perfil small { font-size: 12px; color: var(--bbva-gray-5); line-height: 1.4; }
+.adm-perfil:hover { border-color: var(--bbva-electric); }
+.adm-perfil.activo { border: 2px solid var(--bbva-electric); background: #EEF0FA; padding: 11px 15px; }
+.adm-perfil.activo b::before { content: "✓ "; }
+.adm-modulos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.adm-modulo {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px var(--x); border: 1px solid var(--bbva-gray-3); border-radius: var(--r-s);
+  cursor: pointer; user-select: none; background: var(--bbva-white);
+}
+.adm-modulo input { margin-top: 2px; }
+.adm-modulo span { display: flex; flex-direction: column; gap: 2px; }
+.adm-modulo b { font-size: 14px; }
+.adm-modulo small { font-size: 12px; color: var(--bbva-gray-5); line-height: 1.4; }
+.adm-modulo:has(input:checked) { border-color: var(--bbva-electric); background: #EEF0FA; }
+.adm-modulo:has(input:checked) b { color: var(--bbva-electric); }
+.adm-modulos.bloqueado { opacity: 0.5; pointer-events: none; }
+.adm-resumen { padding: 12px var(--x); border-radius: var(--r-s); background: var(--aqua-bg); font-size: 14px; line-height: 1.5; }
+.adm-resumen.falta { background: var(--warn-bg); }
+
+/* Interruptor sí/no */
+.adm-switch { position: relative; display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; line-height: 1.4; user-select: none; }
+.adm-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.adm-switch-ui {
+  flex-shrink: 0; position: relative; width: 48px; height: 28px; border-radius: 999px;
+  background: var(--bbva-gray-4); transition: background 0.15s;
+}
+.adm-switch-ui::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--bbva-white); transition: transform 0.15s;
+}
+.adm-switch input:checked + .adm-switch-ui { background: var(--bbva-electric); }
+.adm-switch input:checked + .adm-switch-ui::after { transform: translateX(20px); }
+.adm-switch input:focus-visible + .adm-switch-ui { outline: 2px solid var(--bbva-serene-dark); outline-offset: 2px; }
+
+/* Avisos */
+.adm-avisos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--x); }
+.adm-aviso { border: 1px solid var(--bbva-gray-2); border-radius: var(--r-m); padding: 24px; background: var(--bbva-white); display: flex; flex-direction: column; gap: 12px; }
+.adm-aviso.apagado { background: var(--bbva-sand); }
+.adm-aviso-cab { display: flex; flex-direction: column; gap: 12px; }
+.adm-aviso-pre { font-size: 13px; color: var(--bbva-gray-5); }
+.adm-aviso h4 { font-family: var(--font-title); font-size: 20px; line-height: 1.15; color: var(--bbva-electric); margin: 2px 0 4px; }
+.adm-aviso-div { font-size: 12px; color: var(--bbva-gray-5); }
+.adm-aviso-label { font-size: 13px; font-weight: 700; }
+.adm-correos { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-correo {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 4px 4px 12px; border-radius: 999px; background: #EEF0FA; color: var(--bbva-electric); font-size: 13px;
+}
+.adm-correo button {
+  width: 24px; height: 24px; border-radius: 50%; border: none; background: transparent;
+  color: var(--bbva-electric); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.adm-correo button:hover { background: var(--bbva-white); color: var(--err-ink); }
+.adm-vacio { font-size: 13px; color: var(--warn-ink); background: var(--warn-bg); padding: 6px 12px; border-radius: var(--r-s); }
+.adm-agregar { display: flex; gap: 8px; }
+.adm-agregar input { flex: 1; }
+.adm-aviso-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 40px; border-top: 1px solid var(--bbva-gray-2); padding-top: 12px; }
+.adm-estado { font-size: 13px; font-weight: 700; color: var(--bbva-gray-5); }
+.adm-estado.ok { color: var(--ok-ink); }
+.adm-estado.error { color: var(--err-ink); }
+.adm-nuevo-aviso { margin-top: 24px; padding: 24px; border: 1px dashed var(--bbva-gray-4); border-radius: var(--r-m); background: var(--bbva-sand); }
+.adm-nuevo-titulo { font-weight: 700; margin-bottom: 12px; }
+.adm-nuevo-fila { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-nuevo-fila select { flex: 1; min-width: 240px; }
+.adm-detalles { margin-top: 12px; font-size: 13px; }
+.adm-detalles summary { cursor: pointer; color: var(--bbva-electric); font-weight: 700; padding: 8px 0; }
+.adm-detalles select { margin-top: 8px; max-width: 480px; }
+
+/* Técnico */
+.adm-alerta { margin: 8px 0 24px; padding: 12px var(--x); border-radius: var(--r-s); background: var(--warn-bg); color: var(--bbva-midnight); font-size: 14px; line-height: 1.5; }
+.adm-link-boton { display: inline-flex; align-items: center; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .adm-menu, .adm-avisos, .adm-modulos { grid-template-columns: 1fr; }
+  .adm-persona { grid-template-columns: 48px 1fr; }
+  .adm-persona-estado, .adm-persona-acciones { grid-column: 1 / -1; justify-content: flex-start; }
+  .adm-opcion { min-height: 96px; padding: var(--x); }
+  .adm-opcion-dato { display: none; }
+  .adm-modal-body { padding: var(--x); }
+  .adm-paso { grid-template-columns: 32px 1fr; gap: 12px; }
+  .adm-paso-num { width: 32px; height: 32px; font-size: 14px; }
+  .adm-agregar { flex-direction: column; }
+}
 
 /* ===================================================================== */
 /* RESPONSIVE                                                            */
@@ -2831,7 +2967,7 @@ tbody tr:hover td { background: #FBFBFC; }
   .container { padding: var(--x); }
   .card { padding: 24px var(--x); }
   h2 { font-size: 26px; }
-  .filters, .form-grid, .admin-form, .detalle-body, .detalle-grid-2 { grid-template-columns: 1fr; }
+  .filters, .form-grid, .detalle-body, .detalle-grid-2 { grid-template-columns: 1fr; }
   .filters .consultar { width: 100%; }
   .detalle-grid-4 { grid-template-columns: 1fr 1fr; }
   .dashboard-grid { grid-template-columns: 1fr; }
@@ -3265,95 +3401,134 @@ const FRONT_CUERPO_ = String.raw`
       </div>
     </section>
 
-    <!-- SECCIÓN ADMINISTRACIÓN (solo administradores) -->
+    <!-- SECCIÓN ADMINISTRACIÓN (solo administradores). Pensada para usarse sin saber de tecnología. -->
     <section id="administracion" class="section">
       <div class="card">
-        <h2>Administración del portal</h2>
-        <div class="subtitle">Gestiona quién entra a cada módulo, a quién le llegan las alertas y los links del OS. Cada cambio queda registrado en la pestaña Bitácora. <a id="adminLinkSheet" href="#" target="_blank">Abrir el Sheet de Administración</a></div>
 
-        <div class="admin-tabs">
-          <button type="button" class="admin-tab active" data-panel="adminUsuarios" onclick="mostrarPanelAdmin_('adminUsuarios')">Usuarios y accesos</button>
-          <button type="button" class="admin-tab" data-panel="adminAlertas" onclick="mostrarPanelAdmin_('adminAlertas')">Alertas por correo</button>
-          <button type="button" class="admin-tab" data-panel="adminConfig" onclick="mostrarPanelAdmin_('adminConfig')">Fuentes y enlaces</button>
-        </div>
-
-        <!-- Usuarios -->
-        <div id="adminUsuarios" class="admin-panel active">
-          <form id="formAdminUsuario" class="admin-form" onsubmit="guardarUsuarioAdmin(event)">
-            <div class="form-group">
-              <label for="admCorreo">CORREO *</label>
-              <input id="admCorreo" type="email" class="form-control" placeholder="nombre.apellido@bbva.com" required>
-            </div>
-            <div class="form-group">
-              <label for="admNombre">NOMBRE</label>
-              <input id="admNombre" class="form-control">
-            </div>
-            <div class="form-group form-full">
-              <label>MÓDULOS A LOS QUE TIENE ACCESO</label>
-              <div class="admin-checks" id="admModulos"></div>
-            </div>
-            <div class="form-group form-full">
-              <label>ESTADO Y ROL</label>
-              <div class="admin-checks roles">
-                <label><input type="checkbox" id="admActivo" checked> Usuario activo</label>
-                <label><input type="checkbox" id="admAdmin"> Administrador (ve todo y gestiona este panel)</label>
-              </div>
-            </div>
-            <div class="form-acciones form-full">
-              <button type="button" class="btn-secondary" onclick="limpiarFormUsuario_()">Limpiar</button>
-              <button type="submit" class="btn-primary" id="btnGuardarUsuario">Guardar usuario</button>
-            </div>
-          </form>
-          <p class="admin-nota">Al dar el módulo <b>CAF</b> se comparte automáticamente el Sheet privado de CAF con esa persona; al quitarlo, se le retira el acceso. Para <b>registrar</b> una Solicitud CAF (Cumplimiento) marca también «Formularios / Solicitudes».</p>
-          <div class="table-container">
-            <table class="admin-tabla">
-              <thead id="theadUsuarios"></thead>
-              <tbody id="tbodyUsuarios"><tr><td class="empty">Cargando...</td></tr></tbody>
-            </table>
+        <!-- Inicio: tres opciones grandes -->
+        <div id="admInicio" class="adm-vista">
+          <h2>Administración</h2>
+          <div class="subtitle">¿Qué quieres hacer?</div>
+          <div class="adm-menu">
+            <button type="button" class="adm-opcion" onclick="irAdmin_('admPersonas')">
+              <span class="adm-opcion-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.5 0 4.2 1.6 5 4.5"/></svg></span>
+              <span class="adm-opcion-texto"><b>Personas</b><span>Dar o quitar acceso al portal y elegir qué puede usar cada persona.</span></span>
+              <span class="adm-opcion-dato" id="admResumenPersonas"></span>
+            </button>
+            <button type="button" class="adm-opcion" onclick="irAdmin_('admAvisos')">
+              <span class="adm-opcion-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg></span>
+              <span class="adm-opcion-texto"><b>Avisos por correo</b><span>Elegir quién recibe un correo cuando llega una solicitud.</span></span>
+              <span class="adm-opcion-dato" id="admResumenAvisos"></span>
+            </button>
+            <button type="button" class="adm-opcion secundaria" onclick="irAdmin_('admTecnico')">
+              <span class="adm-opcion-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>
+              <span class="adm-opcion-texto"><b>Configuración técnica</b><span>Solo si te lo pide soporte.</span></span>
+            </button>
           </div>
         </div>
 
-        <!-- Alertas -->
-        <div id="adminAlertas" class="admin-panel">
-          <form id="formAdminAlerta" class="admin-form" onsubmit="guardarAlertaAdmin(event)">
-            <div class="form-group">
-              <label for="alrTipo">TIPO DE SOLICITUD *</label>
-              <select id="alrTipo" class="form-control" required></select>
+        <!-- Personas -->
+        <div id="admPersonas" class="adm-vista" style="display:none;">
+          <button type="button" class="btn-volver" onclick="irAdmin_('admInicio')"><span class="btn-volver-icon">&larr;</span> Volver</button>
+          <div class="adm-cabecera">
+            <div>
+              <h2>Personas</h2>
+              <div class="subtitle">Aquí están todas las personas que pueden entrar al portal.</div>
             </div>
-            <div class="form-group">
-              <label for="alrDivision">DIVISIÓN / BANCA</label>
-              <select id="alrDivision" class="form-control"></select>
+            <button type="button" class="btn-primary" onclick="abrirPersona_(-1)">+ Agregar persona</button>
+          </div>
+          <input id="admBuscar" class="adm-buscar" placeholder="Buscar por nombre o correo" oninput="pintarPersonas_()" autocomplete="off">
+          <div id="admListaPersonas" class="adm-lista"><div class="empty">Cargando...</div></div>
+        </div>
+
+        <!-- Avisos por correo -->
+        <div id="admAvisos" class="adm-vista" style="display:none;">
+          <button type="button" class="btn-volver" onclick="irAdmin_('admInicio')"><span class="btn-volver-icon">&larr;</span> Volver</button>
+          <h2>Avisos por correo</h2>
+          <div class="subtitle">Cuando alguien registra una solicitud, el portal envía un correo a estas personas. Los cambios se guardan solos.</div>
+          <div id="admListaAvisos" class="adm-avisos"><div class="empty">Cargando...</div></div>
+          <div class="adm-nuevo-aviso">
+            <div class="adm-nuevo-titulo">¿Quieres avisos para otro tipo de solicitud?</div>
+            <div class="adm-nuevo-fila">
+              <select id="admNuevoTipo" aria-label="Tipo de solicitud"></select>
+              <button type="button" class="btn-secondary" onclick="agregarTipoAviso_()">+ Agregar aviso</button>
             </div>
-            <div class="form-group form-full">
-              <label for="alrCorreos">CORREOS QUE RECIBEN LA ALERTA (separados por coma) *</label>
-              <textarea id="alrCorreos" class="form-control form-textarea" rows="2" placeholder="uno@bbva.com, dos@bbva.com" required></textarea>
-            </div>
-            <div class="form-group form-full">
-              <div class="admin-checks roles"><label><input type="checkbox" id="alrActivo" checked> Alerta activa</label></div>
-            </div>
-            <div class="form-acciones form-full">
-              <button type="button" class="btn-secondary" onclick="limpiarFormAlerta_()">Limpiar</button>
-              <button type="submit" class="btn-primary" id="btnGuardarAlerta">Guardar alerta</button>
-            </div>
-          </form>
-          <p class="admin-nota">Con «Todas» la alerta llega para cualquier división. Para los tipos que se atienden por banca, crea una alerta por cada división.</p>
-          <div class="table-container">
-            <table class="admin-tabla">
-              <thead><tr><th>Tipo de Solicitud</th><th>División</th><th>Correos</th><th>Activa</th><th></th></tr></thead>
-              <tbody id="tbodyAlertas"><tr><td colspan="5" class="empty">Cargando...</td></tr></tbody>
-            </table>
+            <details class="adm-detalles">
+              <summary>Avisar solo para una división (opcional)</summary>
+              <select id="admNuevoDivision" aria-label="División"></select>
+            </details>
           </div>
         </div>
 
-        <!-- Fuentes y enlaces -->
-        <div id="adminConfig" class="admin-panel">
-          <form id="formAdminConfig" class="admin-form" onsubmit="guardarConfigAdmin(event)">
-            <div id="admConfigCampos" class="form-full"></div>
-            <div class="form-acciones form-full">
+        <!-- Configuración técnica -->
+        <div id="admTecnico" class="adm-vista" style="display:none;">
+          <button type="button" class="btn-volver" onclick="irAdmin_('admInicio')"><span class="btn-volver-icon">&larr;</span> Volver</button>
+          <h2>Configuración técnica</h2>
+          <div class="adm-alerta">Esto normalmente <b>no se toca</b>. Cámbialo solo si te lo pide soporte. Puedes pegar el link completo del Sheet o de la carpeta.</div>
+          <form id="formAdminConfig" onsubmit="guardarConfigAdmin(event)">
+            <div id="admConfigCampos"></div>
+            <div class="form-acciones">
+              <a id="adminLinkSheet" href="#" target="_blank" class="btn-secondary adm-link-boton">Abrir el Sheet de Administración</a>
               <button type="submit" class="btn-primary" id="btnGuardarConfig">Guardar cambios</button>
             </div>
           </form>
-          <p class="admin-nota">Puedes pegar el link completo del Sheet o de la carpeta. La cuenta que publica el portal debe tener acceso.</p>
+        </div>
+      </div>
+
+      <!-- Ventana: agregar o cambiar una persona -->
+      <div id="modalPersona" class="custom-modal-backdrop" style="display:none;" onclick="if (event.target === this) cerrarPersona_()">
+        <div class="adm-modal" role="dialog" aria-labelledby="admPersonaTitulo">
+          <div class="detalle-header">
+            <h3 id="admPersonaTitulo">Agregar persona</h3>
+            <button type="button" class="detalle-cerrar-x" onclick="cerrarPersona_()" aria-label="Cerrar">&times;</button>
+          </div>
+          <form id="formPersona" onsubmit="guardarPersona_(event)">
+            <div class="adm-modal-body">
+              <div class="adm-paso">
+                <div class="adm-paso-num">1</div>
+                <div class="adm-paso-cuerpo">
+                  <h4>¿Quién es?</h4>
+                  <label for="admCorreo">Correo</label>
+                  <input id="admCorreo" placeholder="nombre.apellido@bbva.com" oninput="sugerirNombre_()" onblur="completarCorreo_()" autocomplete="off" required>
+                  <p class="adm-ayuda">Puedes escribir solo <b>nombre.apellido</b>: agregamos @bbva.com.</p>
+                  <label for="admNombre">Nombre</label>
+                  <input id="admNombre" placeholder="Se completa solo" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="adm-paso">
+                <div class="adm-paso-num">2</div>
+                <div class="adm-paso-cuerpo">
+                  <h4>¿Qué va a usar?</h4>
+                  <p class="adm-ayuda">Elige el perfil que más se parece a su trabajo. Si ninguno encaja, marca las opciones una por una.</p>
+                  <div id="admPerfiles" class="adm-perfiles"></div>
+                  <div class="adm-sub">Opciones que tendrá:</div>
+                  <div id="admModulos" class="adm-modulos"></div>
+                </div>
+              </div>
+
+              <div class="adm-paso">
+                <div class="adm-paso-num">3</div>
+                <div class="adm-paso-cuerpo">
+                  <h4>¿Será administrador?</h4>
+                  <label class="adm-switch">
+                    <input type="checkbox" id="admAdmin" onchange="actualizarResumenPersona_()">
+                    <span class="adm-switch-ui" aria-hidden="true"></span>
+                    <span>Sí. Podrá entrar a esta Administración y usar todo el portal.</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="adm-resumen" id="admResumen"></div>
+            </div>
+            <div class="detalle-footer">
+              <span class="detalle-nota">Los cambios se ven en máximo 5 minutos.</span>
+              <div class="detalle-acciones">
+                <button type="button" class="btn-secondary" onclick="cerrarPersona_()">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btnGuardarUsuario">Guardar</button>
+              </div>
+            </div>
+          </form>
         </div>
       </div>
     </section>
@@ -3429,7 +3604,7 @@ const FRONT_SCRIPT_ = String.raw`
       (usuario.admin ? '<span class="user-rol">Administrador</span>' : '');
   }
 
-  // Logo oficial (ADMINISTRACIÓN > Fuentes y enlaces > LOGO_URL). Sin logo se deja el texto.
+  // Logo oficial (ADMINISTRACIÓN > Configuración técnica > LOGO_URL). Sin logo se deja el texto.
   function pintarLogo_() {
     if (!CONFIG_FORM_.logoUrl) return;
     const img = new Image();
@@ -3633,7 +3808,7 @@ function actualizarDivisionOtro_() {
   }
   if (id === 'indicadores') cargarIndicadoresReal();
   if (id === 'notificacion') volverASelectorNotificacion();
-  if (id === 'administracion') cargarAdmin_();
+  if (id === 'administracion') { irAdmin_('admInicio'); cargarAdmin_(); }
 }
 let consultaInicialHecha_ = false;
 
@@ -4425,86 +4600,307 @@ function registrarReclamo(e) {
 }
 
 // ===== Administración (solo administradores; el servidor también lo valida) =====
+// Pensada para alguien que no sabe de tecnología: frases simples, perfiles listos,
+// confirmaciones en la misma pantalla y avisos que se guardan solos.
 let ADMIN_DATOS_ = null;
+let AVISOS_ = [];          // avisos en pantalla: { tipo, division, correos: [], activo, nuevo }
+let PERSONA_ACTUAL_ = null; // persona que se está agregando o cambiando
+let nombreAutomatico_ = '';
 
-function mostrarPanelAdmin_(id) {
-  document.querySelectorAll('.admin-tab').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-panel') === id); });
-  document.querySelectorAll('.admin-panel').forEach(function(p) { p.classList.toggle('active', p.id === id); });
+function irAdmin_(id) {
+  ['admInicio', 'admPersonas', 'admAvisos', 'admTecnico'].forEach(function(v) {
+    document.getElementById(v).style.display = v === id ? '' : 'none';
+  });
+  window.scrollTo(0, 0);
+  if (id === 'admPersonas') document.getElementById('admBuscar').value = '';
+  if (ADMIN_DATOS_) {
+    if (id === 'admPersonas') pintarPersonas_();
+    if (id === 'admAvisos') pintarAvisos_();
+  }
 }
 
 function cargarAdmin_() {
-  document.getElementById('tbodyUsuarios').innerHTML = '<tr><td class="empty">Cargando...</td></tr>';
   google.script.run
     .withSuccessHandler(function(datos) {
       ADMIN_DATOS_ = datos;
+      AVISOS_ = datos.alertas.map(function(a) {
+        return { tipo: a.tipo, division: a.division || 'Todas', correos: separarCorreosTexto_(a.correos), activo: !!a.activo, nuevo: false };
+      });
       document.getElementById('adminLinkSheet').href = datos.urlAdmin;
-      pintarFormUsuario_();
-      pintarUsuarios_();
-      pintarFormAlerta_();
-      pintarAlertas_();
+      pintarResumenAdmin_();
+      pintarPersonas_();
+      pintarAvisos_();
+      pintarOpcionesNuevoAviso_();
       pintarConfig_();
     })
     .withFailureHandler(function(err) {
-      mostrarModalExito('No se pudo cargar la administración: ' + err.message, 'Atención');
+      mostrarModalExito('No se pudo abrir la Administración: ' + err.message, 'Atención');
     })
     .adminObtener();
 }
 
-function pintarFormUsuario_() {
-  document.getElementById('admModulos').innerHTML = ADMIN_DATOS_.modulos.map(function(m) {
-    return '<label><input type="checkbox" data-modulo="' + escapeHtml(m.clave) + '"><span>' + escapeHtml(m.etiqueta) + '</span></label>';
+function pintarResumenAdmin_() {
+  const activas = ADMIN_DATOS_.usuarios.filter(function(u) { return u.activo; }).length;
+  document.getElementById('admResumenPersonas').textContent = activas + (activas === 1 ? ' persona' : ' personas');
+  const conCorreo = AVISOS_.filter(function(a) { return a.activo && a.correos.length; }).length;
+  document.getElementById('admResumenAvisos').textContent = conCorreo + (conCorreo === 1 ? ' aviso activo' : ' avisos activos');
+}
+
+// ---------- Utilidades de texto ----------
+function separarCorreosTexto_(texto) {
+  return String(texto || '').split(/[,;\s]+/).map(function(c) { return c.trim().toLowerCase(); }).filter(Boolean);
+}
+
+// «juan.perez» → «juan.perez@bbva.com»
+function completarDominio_(texto) {
+  const v = String(texto || '').trim().toLowerCase();
+  if (!v) return '';
+  return v.indexOf('@') === -1 ? v + '@bbva.com' : v;
+}
+
+function esCorreoValido_(c) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+}
+
+function nombreDesdeCorreoNav_(correo) {
+  return String(correo || '').split('@')[0].split(/[._-]+/).filter(Boolean).map(function(p) {
+    return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+  }).join(' ');
+}
+
+function inicialesDe_(texto) {
+  return String(texto || '').split(/[\s@._-]+/).filter(Boolean).slice(0, 2)
+    .map(function(p) { return p.charAt(0).toUpperCase(); }).join('');
+}
+
+function nombreModulo_(clave) {
+  const m = ADMIN_DATOS_.modulos.filter(function(x) { return x.clave === clave; })[0];
+  return m ? m.etiqueta : clave;
+}
+
+// Nombre legible del tipo de aviso
+function nombreTipoAviso_(tipo) {
+  if (tipo === 'RECLAMOS') return 'Una consulta de Reclamos';
+  return String(tipo).replace(/^(Operativa|Consulta) vinculada - /, '');
+}
+
+function esYo_(correo) {
+  return USUARIO_ACTUAL && String(correo).toLowerCase() === String(USUARIO_ACTUAL.correo).toLowerCase();
+}
+
+// ---------- Personas ----------
+function pintarPersonas_() {
+  const lista = document.getElementById('admListaPersonas');
+  const filtro = String(document.getElementById('admBuscar').value || '').toLowerCase().trim();
+
+  const filas = ADMIN_DATOS_.usuarios
+    .map(function(u, i) { return { u: u, i: i }; })
+    .filter(function(x) {
+      return !filtro || (x.u.nombre + ' ' + x.u.correo).toLowerCase().indexOf(filtro) !== -1;
+    })
+    .sort(function(a, b) {
+      if (a.u.activo !== b.u.activo) return a.u.activo ? -1 : 1;
+      return String(a.u.nombre || a.u.correo).localeCompare(String(b.u.nombre || b.u.correo));
+    });
+
+  if (!filas.length) {
+    lista.innerHTML = '<div class="empty">' + (filtro ? 'No encontramos a nadie con «' + escapeHtml(filtro) + '».' : 'Todavía no hay personas. Pulsa «+ Agregar persona».') + '</div>';
+    return;
+  }
+
+  lista.innerHTML = filas.map(function(x) {
+    const u = x.u;
+    const nombre = u.nombre || nombreDesdeCorreoNav_(u.correo);
+    let chips;
+    if (u.admin) {
+      chips = '<span class="adm-chip todo">Administrador: usa todo el portal</span>';
+    } else {
+      const modulos = ADMIN_DATOS_.modulos.filter(function(m) { return u.modulos[m.clave]; });
+      chips = modulos.length
+        ? modulos.map(function(m) { return '<span class="adm-chip">' + escapeHtml(m.etiqueta) + '</span>'; }).join('')
+        : '<span class="adm-chip nada">Sin opciones elegidas</span>';
+    }
+    return '<div class="adm-persona' + (u.activo ? '' : ' inactiva') + '">' +
+      '<span class="user-avatar adm-avatar" aria-hidden="true">' + escapeHtml(inicialesDe_(nombre)) + '</span>' +
+      '<div class="adm-persona-info"><b>' + escapeHtml(nombre) + (esYo_(u.correo) ? ' <span class="adm-tu">(tú)</span>' : '') + '</b>' +
+        '<span>' + escapeHtml(u.correo) + '</span><div class="adm-chips">' + chips + '</div></div>' +
+      '<div class="adm-persona-estado">' + (u.activo ? '<span class="badge ok">Puede entrar</span>' : '<span class="badge adm-off">Sin acceso</span>') + '</div>' +
+      '<div class="adm-persona-acciones" id="admAcciones' + x.i + '">' + accionesPersona_(x.i) + '</div>' +
+    '</div>';
   }).join('');
 }
 
-function pintarUsuarios_() {
-  const modulos = ADMIN_DATOS_.modulos;
-  document.getElementById('theadUsuarios').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Activo</th><th>Admin</th>' +
-    modulos.map(function(m) { return '<th>' + escapeHtml(m.columna) + '</th>'; }).join('') + '<th></th></tr>';
-
-  const marca = function(v) { return v ? '<span class="check-si" title="Sí">✓</span>' : '<span class="check-no">—</span>'; };
-  const filas = ADMIN_DATOS_.usuarios.map(function(u, i) {
-    return '<tr class="' + (u.activo ? '' : 'inactivo') + '">' +
-      '<td>' + escapeHtml(u.correo) + '</td><td>' + escapeHtml(u.nombre) + '</td>' +
-      '<td>' + marca(u.activo) + '</td><td>' + marca(u.admin) + '</td>' +
-      modulos.map(function(m) { return '<td>' + marca(u.admin || u.modulos[m.clave]) + '</td>'; }).join('') +
-      '<td><button type="button" class="btn-link" onclick="editarUsuario_(' + i + ')">Editar</button></td></tr>';
-  }).join('');
-  document.getElementById('tbodyUsuarios').innerHTML = filas ||
-    '<tr><td colspan="' + (modulos.length + 5) + '" class="empty">Aún no hay usuarios.</td></tr>';
-}
-
-function editarUsuario_(i) {
+function accionesPersona_(i) {
   const u = ADMIN_DATOS_.usuarios[i];
-  document.getElementById('admCorreo').value = u.correo;
+  if (!u.activo) {
+    return '<button type="button" class="btn-primary" onclick="cambiarAccesoPersona_(' + i + ', true)">Dar acceso otra vez</button>' +
+      '<button type="button" class="btn-secondary" onclick="abrirPersona_(' + i + ')">Cambiar</button>';
+  }
+  return '<button type="button" class="btn-secondary" onclick="abrirPersona_(' + i + ')">Cambiar</button>' +
+    (esYo_(u.correo) ? '' : '<button type="button" class="btn-link adm-peligro" onclick="pedirQuitarAcceso_(' + i + ')">Quitar acceso</button>');
+}
+
+function pedirQuitarAcceso_(i) {
+  const u = ADMIN_DATOS_.usuarios[i];
+  document.getElementById('admAcciones' + i).innerHTML =
+    '<div class="adm-confirmar">¿Quitar el acceso a ' + escapeHtml(u.nombre || u.correo) + '?' +
+    '<button type="button" class="btn-peligro" onclick="cambiarAccesoPersona_(' + i + ', false)">Sí, quitar</button>' +
+    '<button type="button" class="btn-secondary" onclick="cancelarQuitar_(' + i + ')">No</button></div>';
+}
+
+function cancelarQuitar_(i) {
+  document.getElementById('admAcciones' + i).innerHTML = accionesPersona_(i);
+}
+
+// Quitar acceso no borra a la persona: solo la desactiva (se puede volver a activar).
+function cambiarAccesoPersona_(i, activo) {
+  const u = ADMIN_DATOS_.usuarios[i];
+  const datos = { correo: u.correo, nombre: u.nombre, activo: activo, admin: u.admin, modulos: u.modulos };
+  const caja = document.getElementById('admAcciones' + i);
+  caja.innerHTML = '<span class="adm-estado">Guardando...</span>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      const nombre = u.nombre || u.correo;
+      mostrarModalExito(res.aviso || (activo ? 'Listo. ' + nombre + ' puede volver a entrar al portal.' : 'Listo. ' + nombre + ' ya no puede entrar al portal.'), res.aviso ? 'Atención' : 'Listo');
+      cargarAdmin_();
+    })
+    .withFailureHandler(function(err) {
+      caja.innerHTML = accionesPersona_(i);
+      mostrarModalExito(err.message, 'Atención');
+    })
+    .adminGuardarUsuario(datos);
+}
+
+function abrirPersona_(i) {
+  const existe = i >= 0;
+  const u = existe ? ADMIN_DATOS_.usuarios[i] : { correo: '', nombre: '', activo: true, admin: false, modulos: {} };
+  PERSONA_ACTUAL_ = { existe: existe, activo: existe ? u.activo : true };
+
+  document.getElementById('admPersonaTitulo').textContent = existe ? 'Cambiar a ' + (u.nombre || u.correo) : 'Agregar persona';
+  const correo = document.getElementById('admCorreo');
+  correo.value = u.correo;
+  correo.readOnly = existe;
   document.getElementById('admNombre').value = u.nombre;
-  document.getElementById('admActivo').checked = u.activo;
-  document.getElementById('admAdmin').checked = u.admin;
-  document.querySelectorAll('#admModulos input').forEach(function(c) { c.checked = !!u.modulos[c.getAttribute('data-modulo')]; });
-  document.getElementById('formAdminUsuario').scrollIntoView({ behavior: 'smooth' });
+  nombreAutomatico_ = existe ? '' : '';
+  document.getElementById('admAdmin').checked = !!u.admin;
+
+  pintarPerfilesPersona_();
+  document.getElementById('admModulos').innerHTML = ADMIN_DATOS_.modulos.map(function(m) {
+    return '<label class="adm-modulo"><input type="checkbox" data-modulo="' + escapeHtml(m.clave) + '"' +
+      (u.modulos[m.clave] ? ' checked' : '') + ' onchange="moduloCambiado_()">' +
+      '<span><b>' + escapeHtml(m.etiqueta) + '</b><small>' + escapeHtml(m.descripcion || '') + '</small></span></label>';
+  }).join('');
+
+  marcarPerfilActual_();
+  actualizarResumenPersona_();
+  document.getElementById('modalPersona').style.display = 'flex';
+  if (!existe) setTimeout(function() { correo.focus(); }, 50);
 }
 
-function limpiarFormUsuario_() {
-  document.getElementById('formAdminUsuario').reset();
-  document.getElementById('admActivo').checked = true;
+function cerrarPersona_() {
+  document.getElementById('modalPersona').style.display = 'none';
+  PERSONA_ACTUAL_ = null;
 }
 
-function guardarUsuarioAdmin(e) {
+function pintarPerfilesPersona_() {
+  document.getElementById('admPerfiles').innerHTML = ADMIN_DATOS_.perfiles.map(function(p) {
+    return '<button type="button" class="adm-perfil" data-perfil="' + escapeHtml(p.clave) + '" onclick="aplicarPerfil_(\'' + escapeHtml(p.clave) + '\')">' +
+      '<b>' + escapeHtml(p.nombre) + '</b><small>' + escapeHtml(p.descripcion) + '</small></button>';
+  }).join('') +
+  '<button type="button" class="adm-perfil" data-perfil="personalizado" onclick="aplicarPerfil_(\'personalizado\')">' +
+    '<b>Personalizado</b><small>Marco yo las opciones una por una</small></button>';
+}
+
+function modulosMarcados_() {
+  const marcados = [];
+  document.querySelectorAll('#admModulos input[data-modulo]').forEach(function(c) { if (c.checked) marcados.push(c.getAttribute('data-modulo')); });
+  return marcados;
+}
+
+function aplicarPerfil_(clave) {
+  const perfil = ADMIN_DATOS_.perfiles.filter(function(p) { return p.clave === clave; })[0];
+  if (perfil) {
+    document.querySelectorAll('#admModulos input[data-modulo]').forEach(function(c) {
+      c.checked = perfil.modulos.indexOf(c.getAttribute('data-modulo')) !== -1;
+    });
+  }
+  document.querySelectorAll('.adm-perfil').forEach(function(b) { b.classList.toggle('activo', b.getAttribute('data-perfil') === clave); });
+  actualizarResumenPersona_();
+}
+
+// Resalta el perfil que coincide con lo marcado; si ninguno coincide, «Personalizado».
+function marcarPerfilActual_() {
+  const marcados = modulosMarcados_().sort().join('|');
+  let actual = marcados ? 'personalizado' : '';
+  ADMIN_DATOS_.perfiles.forEach(function(p) { if (p.modulos.slice().sort().join('|') === marcados) actual = p.clave; });
+  document.querySelectorAll('.adm-perfil').forEach(function(b) { b.classList.toggle('activo', b.getAttribute('data-perfil') === actual); });
+}
+
+function moduloCambiado_() {
+  marcarPerfilActual_();
+  actualizarResumenPersona_();
+}
+
+function actualizarResumenPersona_() {
+  const esAdmin = document.getElementById('admAdmin').checked;
+  const caja = document.getElementById('admResumen');
+  document.getElementById('admModulos').classList.toggle('bloqueado', esAdmin);
+  const marcados = modulosMarcados_();
+  if (esAdmin) {
+    caja.className = 'adm-resumen';
+    caja.innerHTML = '<b>Resumen:</b> será <b>administrador</b> y podrá usar todo el portal.';
+  } else if (marcados.length) {
+    caja.className = 'adm-resumen';
+    caja.innerHTML = '<b>Resumen:</b> podrá usar ' + marcados.map(function(c) { return '<b>' + escapeHtml(nombreModulo_(c)) + '</b>'; }).join(', ') + '.';
+  } else {
+    caja.className = 'adm-resumen falta';
+    caja.innerHTML = 'Elige un perfil o marca al menos una opción en el paso 2.';
+  }
+}
+
+function completarCorreo_() {
+  const campo = document.getElementById('admCorreo');
+  if (campo.readOnly) return;
+  campo.value = completarDominio_(campo.value);
+  sugerirNombre_();
+}
+
+// Completa el nombre a partir del correo, salvo que la persona ya lo haya escrito a mano.
+function sugerirNombre_() {
+  const campoNombre = document.getElementById('admNombre');
+  if (document.getElementById('admCorreo').readOnly) return;
+  if (campoNombre.value && campoNombre.value !== nombreAutomatico_) return;
+  nombreAutomatico_ = nombreDesdeCorreoNav_(document.getElementById('admCorreo').value);
+  campoNombre.value = nombreAutomatico_;
+}
+
+function guardarPersona_(e) {
   e.preventDefault();
+  completarCorreo_();
+  const correo = document.getElementById('admCorreo').value;
+  if (!esCorreoValido_(correo)) {
+    mostrarModalExito('Revisa el correo: debe verse así, nombre.apellido@bbva.com', 'Atención');
+    return;
+  }
+  const esAdmin = document.getElementById('admAdmin').checked;
+  const marcados = modulosMarcados_();
+  if (!esAdmin && !marcados.length) {
+    actualizarResumenPersona_();
+    document.getElementById('admResumen').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   const modulos = {};
-  document.querySelectorAll('#admModulos input').forEach(function(c) { modulos[c.getAttribute('data-modulo')] = c.checked; });
-  const datos = {
-    correo: valorCampo_('admCorreo'),
-    nombre: valorCampo_('admNombre'),
-    activo: document.getElementById('admActivo').checked,
-    admin: document.getElementById('admAdmin').checked,
-    modulos: modulos
-  };
+  ADMIN_DATOS_.modulos.forEach(function(m) { modulos[m.clave] = marcados.indexOf(m.clave) !== -1; });
+  const nombre = document.getElementById('admNombre').value.trim() || nombreDesdeCorreoNav_(correo);
+  const datos = { correo: correo, nombre: nombre, activo: PERSONA_ACTUAL_ ? PERSONA_ACTUAL_.activo : true, admin: esAdmin, modulos: modulos };
+
   conBoton_('btnGuardarUsuario', 'Guardando...', function(listo) {
     google.script.run
       .withSuccessHandler(function(res) {
         listo();
-        limpiarFormUsuario_();
-        mostrarModalExito(res.aviso || 'Usuario guardado. Los cambios aplican en máximo 5 minutos para quien ya tenga el portal abierto.', res.aviso ? 'Atención' : 'Guardado');
+        cerrarPersona_();
+        mostrarModalExito(res.aviso || ('Listo. ' + nombre + (datos.activo ? ' ya puede entrar al portal.' : ' quedó guardado (todavía sin acceso).') +
+          ' Si ya tenía el portal abierto, verá los cambios en máximo 5 minutos.'), res.aviso ? 'Atención' : 'Listo');
         cargarAdmin_();
       })
       .withFailureHandler(function(err) { listo(); mostrarModalExito(err.message, 'Atención'); })
@@ -4512,76 +4908,142 @@ function guardarUsuarioAdmin(e) {
   });
 }
 
-function pintarFormAlerta_() {
-  const opciones = function(lista) {
-    return lista.map(function(o) { return '<option value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</option>'; }).join('');
-  };
-  document.getElementById('alrTipo').innerHTML = '<option value="" disabled selected>Seleccione...</option>' + opciones(ADMIN_DATOS_.tiposAlerta);
-  document.getElementById('alrDivision').innerHTML = opciones(ADMIN_DATOS_.divisiones);
-}
-
-function pintarAlertas_() {
-  const filas = ADMIN_DATOS_.alertas.map(function(a, i) {
-    return '<tr class="' + (a.activo ? '' : 'inactivo') + '">' +
-      '<td>' + escapeHtml(a.tipo) + '</td><td>' + escapeHtml(a.division) + '</td>' +
-      '<td style="text-align:left;">' + (escapeHtml(a.correos) || '<i>Sin correos</i>') + '</td>' +
-      '<td>' + (a.activo ? '<span class="check-si" title="Sí">✓</span>' : '<span class="check-no">—</span>') + '</td>' +
-      '<td><button type="button" class="btn-link" onclick="editarAlerta_(' + i + ')">Editar</button>' +
-      '<button type="button" class="btn-link" onclick="eliminarAlerta_(' + i + ')">Quitar</button></td></tr>';
-  }).join('');
-  document.getElementById('tbodyAlertas').innerHTML = filas || '<tr><td colspan="5" class="empty">Aún no hay alertas.</td></tr>';
-}
-
-function editarAlerta_(i) {
-  const a = ADMIN_DATOS_.alertas[i];
-  document.getElementById('alrTipo').value = a.tipo;
-  document.getElementById('alrDivision').value = a.division;
-  document.getElementById('alrCorreos').value = a.correos;
-  document.getElementById('alrActivo').checked = a.activo;
-  document.getElementById('formAdminAlerta').scrollIntoView({ behavior: 'smooth' });
-}
-
-function limpiarFormAlerta_() {
-  document.getElementById('formAdminAlerta').reset();
-  document.getElementById('alrActivo').checked = true;
-}
-
-function guardarAlertaAdmin(e) {
-  e.preventDefault();
-  const datos = {
-    tipo: valorCampo_('alrTipo'),
-    division: valorCampo_('alrDivision') || 'Todas',
-    correos: valorCampo_('alrCorreos'),
-    activo: document.getElementById('alrActivo').checked
-  };
-  conBoton_('btnGuardarAlerta', 'Guardando...', function(listo) {
-    google.script.run
-      .withSuccessHandler(function() { listo(); limpiarFormAlerta_(); mostrarModalExito('Alerta guardada.', 'Guardado'); cargarAdmin_(); })
-      .withFailureHandler(function(err) { listo(); mostrarModalExito(err.message, 'Atención'); })
-      .adminGuardarAlerta(datos);
-  });
-}
-
-// Sin confirm(): para quitar una alerta se pulsa «Quitar» dos veces seguidas.
-let alertaPorQuitar_ = null;
-function eliminarAlerta_(i) {
-  const a = ADMIN_DATOS_.alertas[i];
-  const clave = a.tipo + '|' + a.division;
-  if (alertaPorQuitar_ !== clave) {
-    alertaPorQuitar_ = clave;
-    mostrarModalExito('Pulsa «Quitar» otra vez para eliminar la alerta de ' + a.tipo + ' (' + a.division + ').', 'Confirmar');
+// ---------- Avisos por correo ----------
+function pintarAvisos_() {
+  const caja = document.getElementById('admListaAvisos');
+  if (!AVISOS_.length) {
+    caja.innerHTML = '<div class="empty">Todavía no hay avisos. Agrega uno abajo.</div>';
     return;
   }
-  alertaPorQuitar_ = null;
+  caja.innerHTML = AVISOS_.map(function(a, j) {
+    const correos = a.correos.length
+      ? a.correos.map(function(c, k) {
+          return '<span class="adm-correo">' + escapeHtml(c) +
+            '<button type="button" title="Quitar este correo" aria-label="Quitar ' + escapeHtml(c) + '" onclick="quitarCorreoAviso_(' + j + ',' + k + ')">&times;</button></span>';
+        }).join('')
+      : '<span class="adm-vacio">Nadie recibe este aviso todavía. Agrega un correo.</span>';
+    return '<div class="adm-aviso' + (a.activo ? '' : ' apagado') + '">' +
+      '<div class="adm-aviso-cab"><div><span class="adm-aviso-pre">Cuando llega:</span>' +
+        '<h4>' + escapeHtml(nombreTipoAviso_(a.tipo)) + '</h4>' +
+        '<span class="adm-aviso-div">' + (a.division === 'Todas' ? 'De cualquier división' : 'Solo de la división: ' + escapeHtml(a.division)) + '</span></div>' +
+        '<label class="adm-switch"><input type="checkbox"' + (a.activo ? ' checked' : '') + ' onchange="cambiarActivoAviso_(' + j + ', this.checked)">' +
+        '<span class="adm-switch-ui" aria-hidden="true"></span><span>' + (a.activo ? 'Avisos encendidos' : 'Avisos apagados') + '</span></label></div>' +
+      '<div class="adm-aviso-label">Enviar un correo a:</div>' +
+      '<div class="adm-correos">' + correos + '</div>' +
+      '<div class="adm-agregar"><input id="admNuevoCorreo' + j + '" placeholder="nombre.apellido@bbva.com" autocomplete="off" ' +
+        'onkeydown="if (event.key === \'Enter\') { event.preventDefault(); agregarCorreoAviso_(' + j + '); }">' +
+        '<button type="button" class="btn-secondary" onclick="agregarCorreoAviso_(' + j + ')">Agregar</button></div>' +
+      '<div class="adm-aviso-pie" id="admPieAviso' + j + '">' + pieAviso_(j) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function pieAviso_(j) {
+  return '<span class="adm-estado" id="admEstadoAviso' + j + '"></span>' +
+    '<button type="button" class="btn-link adm-peligro" onclick="pedirEliminarAviso_(' + j + ')">Eliminar este aviso</button>';
+}
+
+function estadoAviso_(j, texto, clase) {
+  const el = document.getElementById('admEstadoAviso' + j);
+  if (!el) return;
+  el.className = 'adm-estado' + (clase ? ' ' + clase : '');
+  el.textContent = texto;
+}
+
+// Cada cambio se guarda solo, para que no haya que acordarse de pulsar «Guardar».
+function guardarAviso_(j) {
+  const a = AVISOS_[j];
+  estadoAviso_(j, 'Guardando...');
   google.script.run
-    .withSuccessHandler(function() { mostrarModalExito('Alerta eliminada.', 'Guardado'); cargarAdmin_(); })
-    .withFailureHandler(function(err) { mostrarModalExito(err.message, 'Atención'); })
+    .withSuccessHandler(function() {
+      a.nuevo = false;
+      estadoAviso_(j, '✓ Guardado', 'ok');
+      pintarResumenAdmin_();
+    })
+    .withFailureHandler(function(err) {
+      estadoAviso_(j, 'No se pudo guardar', 'error');
+      mostrarModalExito(err.message, 'Atención');
+    })
+    .adminGuardarAlerta({ tipo: a.tipo, division: a.division, correos: a.correos.join(', '), activo: a.activo });
+}
+
+function agregarCorreoAviso_(j) {
+  const campo = document.getElementById('admNuevoCorreo' + j);
+  const correo = completarDominio_(campo.value);
+  if (!correo) { campo.focus(); return; }
+  if (!esCorreoValido_(correo)) { estadoAviso_(j, 'Revisa el correo: nombre.apellido@bbva.com', 'error'); campo.focus(); return; }
+  if (AVISOS_[j].correos.indexOf(correo) !== -1) { estadoAviso_(j, 'Ese correo ya está en la lista', 'error'); campo.value = ''; return; }
+  AVISOS_[j].correos.push(correo);
+  pintarAvisos_();
+  guardarAviso_(j);
+  const nuevo = document.getElementById('admNuevoCorreo' + j);
+  if (nuevo) nuevo.focus();
+}
+
+function quitarCorreoAviso_(j, k) {
+  AVISOS_[j].correos.splice(k, 1);
+  pintarAvisos_();
+  guardarAviso_(j);
+}
+
+function cambiarActivoAviso_(j, activo) {
+  AVISOS_[j].activo = activo;
+  pintarAvisos_();
+  guardarAviso_(j);
+}
+
+function pedirEliminarAviso_(j) {
+  document.getElementById('admPieAviso' + j).innerHTML =
+    '<div class="adm-confirmar">¿Eliminar este aviso? Nadie recibirá correos de este tipo.' +
+    '<button type="button" class="btn-peligro" onclick="eliminarAviso_(' + j + ')">Sí, eliminar</button>' +
+    '<button type="button" class="btn-secondary" onclick="cancelarEliminarAviso_(' + j + ')">No</button></div>';
+}
+
+function cancelarEliminarAviso_(j) {
+  document.getElementById('admPieAviso' + j).innerHTML = pieAviso_(j);
+}
+
+function eliminarAviso_(j) {
+  const a = AVISOS_[j];
+  const quitarDeLista = function() { AVISOS_.splice(j, 1); pintarAvisos_(); pintarResumenAdmin_(); pintarOpcionesNuevoAviso_(); };
+  if (a.nuevo) { quitarDeLista(); return; }
+  document.getElementById('admPieAviso' + j).innerHTML = '<span class="adm-estado">Eliminando...</span>';
+  google.script.run
+    .withSuccessHandler(quitarDeLista)
+    .withFailureHandler(function(err) { cancelarEliminarAviso_(j); mostrarModalExito(err.message, 'Atención'); })
     .adminEliminarAlerta(a.tipo, a.division);
 }
 
+function pintarOpcionesNuevoAviso_() {
+  const opcion = function(valor, texto) { return '<option value="' + escapeHtml(valor) + '">' + escapeHtml(texto) + '</option>'; };
+  document.getElementById('admNuevoTipo').innerHTML = '<option value="" disabled selected>Elige el tipo de solicitud...</option>' +
+    ADMIN_DATOS_.tiposAlerta.map(function(t) { return opcion(t, nombreTipoAviso_(t)); }).join('');
+  document.getElementById('admNuevoDivision').innerHTML = ADMIN_DATOS_.divisiones.map(function(d) {
+    return opcion(d, d === 'Todas' ? 'De cualquier división' : d);
+  }).join('');
+}
+
+function agregarTipoAviso_() {
+  const tipo = valorCampo_('admNuevoTipo');
+  if (!tipo) { mostrarModalExito('Primero elige el tipo de solicitud.', 'Atención'); return; }
+  const division = valorCampo_('admNuevoDivision') || 'Todas';
+  let j = -1;
+  AVISOS_.forEach(function(a, i) { if (a.tipo === tipo && a.division === division) j = i; });
+  if (j === -1) {
+    AVISOS_.push({ tipo: tipo, division: division, correos: [], activo: true, nuevo: true });
+    j = AVISOS_.length - 1;
+    pintarAvisos_();
+  }
+  const campo = document.getElementById('admNuevoCorreo' + j);
+  campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  campo.focus();
+  estadoAviso_(j, 'Escribe un correo y pulsa Agregar');
+}
+
+// ---------- Configuración técnica ----------
 function pintarConfig_() {
   document.getElementById('admConfigCampos').innerHTML = ADMIN_DATOS_.config.map(function(k) {
-    return '<div class="form-group"><label for="cfg_' + escapeHtml(k.clave) + '">' + escapeHtml(k.etiqueta.toUpperCase()) + '</label>' +
+    return '<div class="form-group"><label for="cfg_' + escapeHtml(k.clave) + '">' + escapeHtml(k.etiqueta) + '</label>' +
       '<input id="cfg_' + escapeHtml(k.clave) + '" data-clave="' + escapeHtml(k.clave) + '" class="form-control" value="' + escapeHtml(k.valor) + '"></div>';
   }).join('');
 }
@@ -4590,9 +5052,9 @@ function guardarConfigAdmin(e) {
   e.preventDefault();
   const valores = {};
   document.querySelectorAll('#admConfigCampos input[data-clave]').forEach(function(i) { valores[i.getAttribute('data-clave')] = i.value; });
-  conBoton_('btnGuardarConfig', 'Validando links...', function(listo) {
+  conBoton_('btnGuardarConfig', 'Revisando los links...', function(listo) {
     google.script.run
-      .withSuccessHandler(function() { listo(); mostrarModalExito('Configuración guardada. Recarga el portal para ver los nuevos links de ejemplo.', 'Guardado'); cargarAdmin_(); })
+      .withSuccessHandler(function() { listo(); mostrarModalExito('Listo, quedó guardado. Recarga el portal para ver los cambios.', 'Listo'); cargarAdmin_(); })
       .withFailureHandler(function(err) { listo(); mostrarModalExito(err.message, 'Atención'); })
       .adminGuardarConfig(valores);
   });
