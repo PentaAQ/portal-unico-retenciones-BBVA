@@ -1,0 +1,19 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Configuración local de clasp / editores (pueden contener IDs o credenciales)
+.clasp.json
+.clasprc.json
+.vscode/
+.gas-sync/
+.env*
+node_modules/
+
+# Datos reales: NUNCA se suben al repositorio
+*.xlsx
+*.xls
+*.csv
+*.pdf
+material-de-referencia/
+_respaldo/
